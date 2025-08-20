@@ -1,5 +1,5 @@
-// src/App.jsx  (routes to match /artifact/:id while keeping your 4 pages)
-import { Routes, Route, useNavigate } from "react-router-dom";
+// src/App.jsx
+import { Routes, Route, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import Home from "./pages/Home.jsx";
 import Artifact1 from "./pages/Artifact1.jsx";
@@ -7,9 +7,11 @@ import Artifact2 from "./pages/Artifact2.jsx";
 import Artifact3 from "./pages/Artifact3.jsx";
 import Artifact4 from "./pages/Artifact4.jsx";
 
-const WS_URL =  import.meta.env.VITE_WS_URL;
+// Read from .env.local; fallback only used if env isn't present
+const WS_URL = import.meta.env.VITE_WS_URL || "ws://192.168.41.29:80/ws";
 
-function ArtifactRouter({ id }) {
+function ArtifactRouteWrapper() {
+  const { id } = useParams();
   switch (id) {
     case "1": return <Artifact1 />;
     case "2": return <Artifact2 />;
@@ -17,11 +19,6 @@ function ArtifactRouter({ id }) {
     case "4": return <Artifact4 />;
     default:  return <Home />;
   }
-}
-
-function ArtifactRouteWrapper() {
-  const id = window.location.pathname.split("/").pop();
-  return <ArtifactRouter id={id} />;
 }
 
 export default function App() {
@@ -39,24 +36,22 @@ export default function App() {
 
         ws.onopen = () => {
           setConnected(true);
+          // optional keep-alive ping
           pingTimerRef.current = setInterval(() => {
             try { ws.readyState === 1 && ws.send("PING"); } catch {}
-          }, 20000);
+          }, 60000);
         };
 
-        //ws.onmessage = (e) => {
-         // const msg = typeof e.data === "string" ? e.data.trim().toUpperCase() : "";
-          //if (msg === "HOME") navigate("/");
-        //};
-        // ...other imports and code...
-
-        ws.onmessage = (e) => {
-          const msg = typeof e.data === "string" ? e.data.trim().toUpperCase() : "";
-          console.log("WebSocket message received:", msg); // <-- ADD THIS LINE
+        ws.onmessage = async (e) => {
+          const raw = typeof e.data === "string"
+            ? e.data
+            : (e.data instanceof Blob ? await e.data.text() : String(e.data));
+          const msg = raw.trim().toUpperCase();
           if (msg === "HOME") navigate("/");
         };
 
         ws.onerror = () => { try { ws.close(); } catch {} };
+
         ws.onclose = () => {
           setConnected(false);
           clearInterval(pingTimerRef.current);
@@ -67,18 +62,7 @@ export default function App() {
 
     connect();
 
-    const preventZoom = (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); };
-    document.addEventListener("touchmove", preventZoom, { passive: false });
-
-    const onVis = () => {
-      if (document.visibilityState === "hidden") { try { wsRef.current?.close(); } catch {} }
-      else if (!wsRef.current || wsRef.current.readyState > 1) connect();
-    };
-    document.addEventListener("visibilitychange", onVis);
-
     return () => {
-      document.removeEventListener("touchmove", preventZoom);
-      document.removeEventListener("visibilitychange", onVis);
       clearTimeout(reconnectTimerRef.current);
       clearInterval(pingTimerRef.current);
       try { wsRef.current?.close(); } catch {}
@@ -93,12 +77,22 @@ export default function App() {
         <Route path="*" element={<Home />} />
       </Routes>
 
-      <div style={{
-        position: "fixed", right: 12, bottom: 12,
-        width: 14, height: 14, borderRadius: "50%",
-        background: connected ? "#2ecc71" : "#e74c3c",
-        boxShadow: "0 0 10px rgba(0,0,0,.35)"
-      }} />
+      {/* tiny WS status dot (green = connected, red = disconnected) */}
+      <div
+        aria-label={connected ? "WebSocket connected" : "WebSocket disconnected"}
+        title={connected ? "Connected" : "Disconnected"}
+        style={{
+          position: "fixed",
+          right: 12,
+          bottom: 12,
+          width: 14,
+          height: 14,
+          borderRadius: "50%",
+          background: connected ? "#2ecc71" : "#e74c3c",
+          boxShadow: "0 0 10px rgba(0,0,0,.35)",
+          pointerEvents: "none",
+        }}
+      />
     </>
   );
 }
