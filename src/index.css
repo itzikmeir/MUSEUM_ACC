@@ -1,0 +1,121 @@
+:root {
+  --bg:#0b0f14; --card:#121821; --accent:#1b87f1; --text:#eaf2ff;
+  --safe-top: env(safe-area-inset-top);
+  --safe-right: env(safe-area-inset-right);
+  --safe-bottom: env(safe-area-inset-bottom);
+  --safe-left: env(safe-area-inset-left);
+}
+
+/* full-viewport without scrollbars on Home */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ===== HOME GRID (2×2 full screen) ===== */
+/* 2×2 grid fills the screen */
+.quarters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: clamp(10px, 2vw, 18px);
+  padding: clamp(10px, 2vw, 18px);
+  height: 100svh;
+  box-sizing: border-box;
+}
+
+/* Each button fills its cell completely */
+.qbtn {
+  inline-size: 100%;
+  block-size: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: #121821;
+  border: none;
+  border-radius: 24px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  overflow: hidden;
+  padding: 0;
+  touch-action: manipulation;
+}
+.qbtn:active { transform: scale(0.98); }
+
+/* Full-bleed media area */
+.qbtn-media {
+  inline-size: 100%;
+  block-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* IMAGE FIT:
+   - 'contain' shows whole artifact (no crop).
+   - If you want to truly fill even if it crops edges, switch to 'cover'. */
+.qbtn-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;   /* change to 'cover' if you want edge-to-edge even with crop */
+  display: block;
+  user-select: none;
+  pointer-events: none;  /* whole tile stays clickable */
+}
+
+/* Remove any title strip if it exists in older markup */
+.qbtn-title { display: none !important; }
+
+/* Optional: on very narrow screens stack 4 rows */
+@media (max-width: 560px) {
+  .quarters {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(4, 1fr);
+  }
+}
+
+/* ===== VIDEO PAGE (keeps from earlier, ensures responsiveness) ===== */
+.video-wrap {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  box-sizing: border-box;
+}
+.video-head {
+  text-align: center;
+  padding: 10px 16px;
+  font-size: clamp(18px, 3vw, 28px);
+}
+.player {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: black;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: clamp(8px, 2vw, 24px);
+}
+.player video {
+  object-fit: contain;
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  background: black;
+}
+@media (orientation: portrait) {
+  .player video { width: 100%; height: auto; max-height: 100%; }
+}
+@media (orientation: landscape) {
+  .player video { height: 100%; width: auto; max-width: 100%; }
+}
+.hint {
+  text-align: center;
+  opacity: .85;
+  padding: 8px 16px 16px;
+  font-size: clamp(14px, 2.5vw, 18px);
+}
